@@ -1,0 +1,82 @@
+# Multi-stage Dockerfile for legitservices/geome — builds the Spring Boot
+# JAR from source so the published image is self-contained. Mirrors the
+# upstream Dockerfile's runtime behavior (entrypoint, healthcheck, etc.)
+# but adds a Maven build stage so we don't need to pre-`mvn package` on
+# the host.
+#
+# Build:
+#   docker buildx build \
+#     --platform linux/amd64,linux/arm64 \
+#     -f Dockerfile.legitservices \
+#     -t legitservices/geome:v4.0.4-0 \
+#     -t legitservices/geome:latest \
+#     --push .
+#
+# (See scripts/build-legitservices.sh for the wrapper.)
+
+# ──────────────────────────────────────────────────────────────────────
+# Stage 1 — Maven build
+# ──────────────────────────────────────────────────────────────────────
+FROM maven:3.9-eclipse-temurin-25 AS builder
+
+WORKDIR /build
+COPY pom.xml .
+# Warm the dependency cache (skips network on the slow `package` stage).
+RUN --mount=type=cache,target=/root/.m2 mvn -B dependency:go-offline -DskipTests
+
+COPY src ./src
+# maven.gitcommitid.skip — .git isn't in the build context (excluded by
+# Dockerfile.legitservices.dockerignore); the plugin only embeds build
+# metadata, not needed for a deployable artifact.
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -DskipTests -Dmaven.gitcommitid.skip=true package
+# Land on a single predictable path.
+RUN mv target/*.jar /build/app.jar
+
+# ──────────────────────────────────────────────────────────────────────
+# Stage 2 — Runtime
+# ──────────────────────────────────────────────────────────────────────
+FROM eclipse-temurin:25-jre-alpine-3.22
+
+LABEL maintainer="legitservices"
+LABEL org.opencontainers.image.source="https://github.com/P3X-118/geome"
+LABEL org.opencontainers.image.description="Geome — eagledrive.live geographic service (Reitti fork, 77523-bounded)"
+LABEL org.opencontainers.image.licenses="MIT"
+
+RUN addgroup -S geome -g 1000 && adduser -S geome -u 1000 -G geome
+
+ENV SPRING_PROFILES_ACTIVE=docker
+ENV APP_HOME=/app
+ENV DATA_DIR=/data
+
+RUN mkdir -p $APP_HOME && chown -R geome:geome $APP_HOME
+WORKDIR $APP_HOME
+
+COPY --from=builder --chown=geome:geome /build/app.jar $APP_HOME/app.jar
+
+# Tooling for the entrypoint's UID/GID switch + healthcheck.
+RUN apk add --no-cache su-exec curl shadow attr
+RUN setfattr -n user.pax.flags -v "mr" /opt/java/openjdk/bin/java
+
+RUN cat <<'EOF' > /entrypoint.sh
+#!/bin/sh
+if [ -n "$APP_UID" ] && [ -n "$APP_GID" ]; then
+  echo "Changing geome user/group to UID:$APP_UID / GID:$APP_GID"
+  groupmod -g $APP_GID geome
+  usermod -u $APP_UID geome
+  chown -R geome:geome $APP_HOME
+fi
+mkdir -p $DATA_DIR
+chown -R geome:geome $DATA_DIR
+exec su-exec geome java $JAVA_OPTS -jar $APP_HOME/app.jar -Dspring.profiles.active=docker "$@"
+EOF
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \
+  CMD sh -c 'curl -f --max-time 2 "http://localhost:8080${BASE_PATH}/actuator/health" || exit 1'
+
+# Entry as root so the entrypoint can do the UID/GID switch.
+USER root
+ENTRYPOINT ["/entrypoint.sh"]

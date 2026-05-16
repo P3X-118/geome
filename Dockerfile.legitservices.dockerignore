@@ -1,0 +1,12 @@
+# BuildKit honors <dockerfile>.dockerignore over the default .dockerignore.
+# The default one excludes src/ + scripts/ because the *upstream* Dockerfile
+# copies a pre-built target/*.jar. Our multi-stage build compiles from
+# source, so it needs src/ and pom.xml — only exclude genuine noise.
+.git/
+data/
+e2e/
+docs/
+target/
+node_modules/
+.idea/
+*.log

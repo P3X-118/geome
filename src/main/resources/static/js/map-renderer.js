@@ -46,6 +46,27 @@ class MapRenderer {
             minZoom: 2,
             attributionControl: false
         };
+
+        // SGC deployment guard: when geomeMapConfig is present (set by
+        // GeomeMapBoundsAdvice from GEOME_MAP_* env), clamp the viewport.
+        // strict=true hard-locks maxBounds so the user physically cannot
+        // pan outside the configured box (default: Houston ↔ Beaumont,
+        // centered on Mont Belvieu / 77523).
+        const gmc = window.geomeMapConfig;
+        if (gmc) {
+            mapOptions.center = [gmc.centerLng, gmc.centerLat];
+            mapOptions.zoom = gmc.defaultZoom;
+            mapOptions.minZoom = gmc.minZoom;
+            mapOptions.maxZoom = gmc.maxZoom;
+            if (gmc.strict) {
+                // MapLibre maxBounds is [[swLng, swLat], [neLng, neLat]].
+                mapOptions.maxBounds = [
+                    [gmc.swLng, gmc.swLat],
+                    [gmc.neLng, gmc.neLat]
+                ];
+            }
+        }
+
         if (this.viewState.fixed) {
             mapOptions.interactive = false;
         }
@@ -806,6 +827,17 @@ class MapRenderer {
 
     _flyToHomeLocation() {
         this.map.stop();
+        const gmc = window.geomeMapConfig;
+        // Under a strict SGC bound, "home" is the configured center
+        // (Mont Belvieu), not the user's stored home — which may sit
+        // outside the allowed box and would just clamp awkwardly.
+        if (gmc && gmc.strict) {
+            this.map.flyTo({
+                center: [gmc.centerLng, gmc.centerLat],
+                zoom: gmc.defaultZoom
+            });
+            return;
+        }
         this.map.flyTo({
             center: [window.userSettings.homeLongitude, window.userSettings.homeLatitude],
             zoom: 15
