@@ -25,7 +25,6 @@
     <script th:src="@{/js/date-picker-combined.js}"></script>
     <script th:src="@{/js/timeline-scroll-indicator.js}"></script>
     <script th:src="@{/js/vendor/htmx.min.js}"></script>
-    <script th:src="@{/js/polygon-editor.js}"></script>
     <script th:src="@{/js/util.js}"></script>
     <script th:src="@{/js/vendor/deckgl.9.2.6.min.js}"></script>
     <script th:src="@{/js/vendor/maplibre-gl.5.17.0.min.js}"></script>
@@ -35,9 +34,9 @@
     <script th:src="@{/js/gps-data-manager.js}"></script>
     <script th:src="@{/js/map-renderer.js}"></script>
     <script th:src="@{/js/map-controls.js}"></script>
-    <script th:src="@{/js/PhotoClusterManager.js}"></script>
     <script th:src="@{/js/LiveModeController.js}"></script>
     <script th:src="@{/js/SettingsMenu.js}"></script>
+    <script th:src="@{/js/event-layer.js}"></script>
 </head>
 <body>
 <div id="new-map" style="display: block"></div>
@@ -186,6 +185,7 @@
     })
     const mapControls = new MapControls('map-controls-section');
     const mapRenderer = new MapRenderer('new-map', userSettings, createViewState());
+    window.mapRenderer = mapRenderer;
 
     let previousCameraState = null;
     let activeFocus = null;
