@@ -1,6 +1,5 @@
 package com.dedicatedcode.reitti.controller;
 
-import com.dedicatedcode.reitti.model.security.TokenUser;
 import com.dedicatedcode.reitti.model.security.User;
 import com.dedicatedcode.reitti.service.ContextPathHolder;
 import org.springframework.http.ResponseEntity;
@@ -43,10 +42,6 @@ public class ManifestController {
                 "type", "image/png"
         ));
         manifest.put("icons", icons);
-        if (user instanceof TokenUser) {
-            String startUrl = contextPathHolder.getContextPath() + "/access?mt=" + ((TokenUser) user).getToken();
-            manifest.put("start_url", startUrl);
-        }
         return ResponseEntity.ok(manifest);
     }
 }

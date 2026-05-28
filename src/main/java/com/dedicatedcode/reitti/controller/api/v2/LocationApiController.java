@@ -1,11 +1,9 @@
 package com.dedicatedcode.reitti.controller.api.v2;
 
 import com.dedicatedcode.reitti.dto.MapMetadata;
-import com.dedicatedcode.reitti.model.security.TokenUser;
 import com.dedicatedcode.reitti.model.security.User;
 import com.dedicatedcode.reitti.repository.RawLocationPointJdbcService;
 import com.dedicatedcode.reitti.repository.UserJdbcService;
-import com.dedicatedcode.reitti.repository.UserSharingJdbcService;
 import com.dedicatedcode.reitti.service.StreamingRawLocationPointJdbcService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -19,7 +17,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 @RestController
@@ -27,16 +24,13 @@ import java.util.concurrent.CompletableFuture;
 public class LocationApiController {
 
     private final UserJdbcService userJdbcService;
-    private final UserSharingJdbcService userSharingJdbcService;
     private final RawLocationPointJdbcService jdbcService;
     private final StreamingRawLocationPointJdbcService streamingRawLocationPointJdbcService;
 
     public LocationApiController(UserJdbcService userJdbcService,
-                                 UserSharingJdbcService userSharingJdbcService,
                                  RawLocationPointJdbcService jdbcService,
                                  StreamingRawLocationPointJdbcService streamingRawLocationPointJdbcService) {
         this.userJdbcService = userJdbcService;
-        this.userSharingJdbcService = userSharingJdbcService;
         this.jdbcService = jdbcService;
         this.streamingRawLocationPointJdbcService = streamingRawLocationPointJdbcService;
     }
@@ -80,22 +74,15 @@ public class LocationApiController {
                 .header(HttpHeaders.CONTENT_ENCODING, "identity")
                 .body(emitter);
     }
+
+    // Phase 1: self-access only. Authentik-tier cross-user sharing returns in Phase 3.
     private User loadUserToFetchDataFrom(User user, Long userId) throws IllegalAccessException {
         if (user.getId().equals(userId)) {
             return user;
         }
-        if (user instanceof TokenUser) {
-            if (!Objects.equals(user.getId(), userId)) {
-                throw new IllegalAccessException("User not allowed to fetch raw location points for other users");
-            }
-        }
-        if (this.userSharingJdbcService.findBySharedWithUser(user.getId()).stream().noneMatch(userSharing -> userSharing.getSharingUserId().equals(userId))) {
-            throw new IllegalAccessException("User not allowed to fetch raw location points for other user with id " + userId);
-        }
-
-        return userJdbcService.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        throw new IllegalAccessException("User not allowed to fetch location points for other user with id " + userId);
     }
+
     private Instant parseInstant(String input, ZoneId timezone, boolean end) {
         LocalDateTime dateTime = null;
         try {

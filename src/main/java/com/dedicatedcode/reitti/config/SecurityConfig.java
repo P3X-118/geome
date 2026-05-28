@@ -17,18 +17,6 @@ import org.springframework.security.web.authentication.logout.LogoutSuccessHandl
 public class SecurityConfig {
 
     @Autowired
-    private TokenAuthenticationFilter bearerTokenAuthFilter;
-
-    @Autowired
-    private UrlTokenAuthenticationFilter urlTokenAuthenticationFilter;
-
-    @Autowired
-    private MagicLinkAuthenticationFilter magicLinkAuthenticationFilter;
-
-    @Autowired
-    private MagicLinkSessionValidationFilter magicLinkSessionValidationFilter;
-
-    @Autowired
     private CustomAuthenticationSuccessHandler customAuthenticationSuccessHandler;
 
     @Autowired
@@ -37,6 +25,8 @@ public class SecurityConfig {
     @Autowired
     private HtmxAuthenticationEntryPoint authenticationEntryPoint;
 
+    // Present only when OIDC is enabled (Authentik). eagledrive runs OIDC-only;
+    // form login is the local-dev fallback.
     @Autowired(required = false)
     private LogoutSuccessHandler oidcLogoutSuccessHandler;
 
@@ -45,30 +35,13 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/login", "/access", "/error").permitAll()
-                        .requestMatchers("/settings/integrations/reitti.properties").hasAnyRole(Role.ADMIN.name(), Role.API_ACCESS.name(), Role.USER.name())
                         .requestMatchers("/settings/logging", "/settings/logging/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/settings/**").hasAnyRole(Role.ADMIN.name(), Role.USER.name())
-                        .requestMatchers("/api/v1/photos/**").hasAnyRole(Role.ADMIN.name(),
-                                Role.USER.name(),
-                                "MAGIC_LINK_FULL_ACCESS",
-                                "MAGIC_LINK_ONLY_LIVE_WITH_PHOTOS",
-                                "MAGIC_LINK_MEMORY_VIEW_ONLY",
-                                "MAGIC_LINK_MEMORY_EDIT_ACCESS")
-                        .requestMatchers("/memories/*/**").hasAnyRole(Role.ADMIN.name(),
-                                Role.USER.name(),
-                                "MAGIC_LINK_MEMORY_VIEW_ONLY",
-                                "MAGIC_LINK_MEMORY_EDIT_ACCESS")
-                        .requestMatchers("/memories").hasAnyRole(Role.ADMIN.name(), Role.USER.name())
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/error/magic-link/**", "/setup/**").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/setup/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers("/api/v1/reitti-integration/notify/**").permitAll()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(magicLinkSessionValidationFilter, AuthorizationFilter.class)
-                .addFilterBefore(magicLinkAuthenticationFilter, MagicLinkSessionValidationFilter.class)
-                .addFilterBefore(bearerTokenAuthFilter, MagicLinkAuthenticationFilter.class)
-                .addFilterBefore(urlTokenAuthenticationFilter, TokenAuthenticationFilter.class)
-                .addFilterBefore(setupFilter, MagicLinkSessionValidationFilter.class)
+                .addFilterBefore(setupFilter, AuthorizationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(form -> form
                         .loginPage("/login")

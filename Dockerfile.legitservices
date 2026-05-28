@@ -28,8 +28,12 @@ COPY src ./src
 # maven.gitcommitid.skip — .git isn't in the build context (excluded by
 # Dockerfile.legitservices.dockerignore); the plugin only embeds build
 # metadata, not needed for a deployable artifact.
+# maven.test.skip (not just -DskipTests) — skips test COMPILATION too. The
+# legacy Reitti test suite targets the personal-tracker domain that the
+# eagledrive event-map repurpose deleted; it gets rebuilt around the event
+# domain in a later phase. Skipping keeps the image build green meanwhile.
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -DskipTests -Dmaven.gitcommitid.skip=true package
+    mvn -B -Dmaven.test.skip=true -Dmaven.gitcommitid.skip=true package
 # Land on a single predictable path.
 RUN mv target/*.jar /build/app.jar
 

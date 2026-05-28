@@ -3,8 +3,6 @@ package com.dedicatedcode.reitti.controller.api;
 import com.dedicatedcode.reitti.dto.LocationPoint;
 import com.dedicatedcode.reitti.dto.RawLocationDataResponse;
 import com.dedicatedcode.reitti.model.geo.RawLocationPoint;
-import com.dedicatedcode.reitti.model.security.MagicLinkAccessLevel;
-import com.dedicatedcode.reitti.model.security.TokenUser;
 import com.dedicatedcode.reitti.model.security.User;
 import com.dedicatedcode.reitti.repository.RawLocationPointJdbcService;
 import com.dedicatedcode.reitti.repository.UserJdbcService;
@@ -108,17 +106,8 @@ public class LocationDataApiController {
             }
 
 
+            // Phase 1: token/magic-link access tiers removed (OIDC-only now).
             boolean includeRawLocationPath = true;
-            if (user instanceof TokenUser) {
-                if (!Objects.equals(user.getId(), userId)) {
-                    throw new IllegalAccessException("User not allowed to fetch raw location points for other users");
-                }
-
-                includeRawLocationPath = user.getAuthorities().stream().anyMatch(a ->
-                        a.equals(MagicLinkAccessLevel.FULL_ACCESS.asAuthority()) ||
-                        a.equals(MagicLinkAccessLevel.ONLY_LIVE.asAuthority()) ||
-                        a.equals(MagicLinkAccessLevel.ONLY_LIVE_WITH_PHOTOS.asAuthority()));
-            }
             // Get the user from the repository by userId
             User userToFetchDataFrom = userJdbcService.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
