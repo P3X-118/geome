@@ -34,13 +34,23 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/login", "/access", "/error").permitAll()
+                        // Public event-map content (north-star public board) — anonymous-viewable + embeddable.
+                        // Personal layers (positions, timeline, check-in identities, sharing) stay gated below.
+                        .requestMatchers("/", "/login", "/access", "/error", "/manifest.json").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/fonts/**", "/setup/**").permitAll()
+                        .requestMatchers("/map/**").permitAll()
+                        .requestMatchers("/api/v1/events", "/api/v1/events/**").permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/settings/logging", "/settings/logging/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/settings/**").hasAnyRole(Role.ADMIN.name(), Role.USER.name())
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/setup/**").permitAll()
-                        .requestMatchers("/actuator/health").permitAll()
                         .anyRequest().authenticated()
                 )
+                .headers(headers -> headers
+                        // geome is embedded in the eagledrive app's Map tab — allow framing from
+                        // eagledrive.live (drop the default X-Frame-Options: DENY).
+                        .frameOptions(frame -> frame.disable())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "frame-ancestors 'self' https://eagledrive.live https://*.eagledrive.live")))
                 .addFilterBefore(setupFilter, AuthorizationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(form -> form
