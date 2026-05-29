@@ -48,12 +48,12 @@ public class MapStyleController {
         ClassPathResource resource = new ClassPathResource("static/map/reitti.json");
         ClassPathResource coloredResource = new ClassPathResource("static/map/colored.json");
 
-        JsonNode style;
-        if (this.userSettingsJdbcService.getOrCreateDefaultSettings(user.getId()).isPreferColoredMap()) {
-            style = objectMapper.readTree(coloredResource.getInputStream());
-        } else {
-            style = objectMapper.readTree(resource.getInputStream());
-        }
+        // Anonymous / public viewers (user == null) get the default uncolored style.
+        boolean colored = user != null
+                && this.userSettingsJdbcService.getOrCreateDefaultSettings(user.getId()).isPreferColoredMap();
+        JsonNode style = colored
+                ? objectMapper.readTree(coloredResource.getInputStream())
+                : objectMapper.readTree(resource.getInputStream());
 
         if (this.tileCacheEnabled) {
             style = rewriteUrlsForProxy(style, request);

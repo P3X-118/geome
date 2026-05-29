@@ -75,12 +75,7 @@ class MapRenderer {
         if (!(this.viewState.fixed || this.viewState.hideAttribution)) {
             this.map.addControl(new maplibregl.AttributionControl(), 'top-right');
         }
-        if (this.viewState.showPhotos) {
-            this.photosManager = new PhotoClusterManager(this.map, {
-                clusterRadius: 80,
-                iconSize: 56
-            });
-        }
+        // Photo clustering (Immich) was removed in the geome event-map strip.
         this.avatarMarkers = new Map(); // Store markers by user ID
         this.showAvatars = false;
 
@@ -280,6 +275,7 @@ class MapRenderer {
     }
 
     setPhotos(photos) {
+        if (!this.photosManager) return; // photos feature removed in the geome strip
         this.photosManager.setPhotos(photos);
     }
 
