@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+
+<!--
+  The event-map timeline: the selected day's events as a chronological agenda.
+  Each row carries class "timeline-entry visit" + data-lat/data-lng so the
+  existing .timeline-container click handler flies to the event's map pin.
+-->
+<div th:fragment="timeline-content" id="timeline-content">
+    <div th:if="${events == null or events.isEmpty()}" class="timeline-entry no-entries">
+        No events for this date.
+    </div>
+
+    <div th:each="ev : ${events}"
+         th:class="|timeline-entry visit event-state-${ev.state}|"
+         th:data-id="${ev.id}"
+         th:data-lat="${ev.lat}"
+         th:data-lng="${ev.lng}">
+        <div class="entry-description">
+            <span class="place-name" th:text="${ev.title}">Event title</span>
+        </div>
+        <div class="entry-time" th:if="${ev.venueName != null}">
+            <span th:text="${ev.city != null} ? ${ev.venueName} + ' · ' + ${ev.city} : ${ev.venueName}">Venue · City</span>
+        </div>
+        <div class="entry-time">
+            <span class="event-state-badge" th:text="${ev.state}">live</span>
+            <span th:text="${#temporals.format(ev.startsAt.atZone(zone), 'h:mm a')}">7:00 PM</span>
+            <span th:if="${ev.endsAt != null}"
+                  th:text="' – ' + ${#temporals.format(ev.endsAt.atZone(zone), 'h:mm a')}"> – 9:00 PM</span>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

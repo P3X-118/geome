@@ -2224,4 +2224,22 @@ button:disabled {
     opacity: 1;
 }
 
+/* Event-map timeline agenda rows (colored by lifecycle state, matching map pins). */
+.timeline-entry.event-state-live { border-left: 3px solid #e0245e; }
+.timeline-entry.event-state-happening_soon { border-left: 3px solid #f5a623; }
+.timeline-entry.event-state-upcoming { border-left: 3px solid #1d9bf0; }
+.timeline-entry.event-state-ended { border-left: 3px solid #8899a6; opacity: 0.7; }
+.timeline-entry .event-state-badge {
+    text-transform: uppercase;
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    margin-right: 6px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.12);
+}
+.timeline-entry.event-state-live .event-state-badge { background: #e0245e; color: #fff; }
+.timeline-entry.event-state-happening_soon .event-state-badge { background: #f5a623; color: #1a1a1a; }
+.timeline-entry.event-state-upcoming .event-state-badge { background: #1d9bf0; color: #fff; }
+
 

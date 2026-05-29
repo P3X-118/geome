@@ -932,10 +932,15 @@
 
         if (!timelineControls || !toggleBtn) return;
 
-        const isHidden = localStorage.getItem('timelineControlsHidden') === 'true';
+        // Default the playback time-control bar to hidden on the event map.
+        const storedControlsHidden = localStorage.getItem('timelineControlsHidden');
+        const isHidden = storedControlsHidden === null ? true : storedControlsHidden === 'true';
 
         if (isHidden) {
             timelineControls.classList.add('hidden');
+            if (typeof timelineControl !== 'undefined' && timelineControl.hide) {
+                timelineControl.hide();
+            }
             toggleBtn.title = t('timeline.state.show.title');
             toggleBtn.classList.remove('active');
         } else {

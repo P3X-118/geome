@@ -245,15 +245,13 @@ class SettingsMenu {
         const settings = {
             aggregate: localStorage.getItem('aggregate') === 'true',
             viewMode: localStorage.getItem('view-mode') || 'LINEAR',
-            // Event map: hide the (personal-GPS) timeline panel by default. It only
-            // shows "No timeline data is available" for the public/event view; event
-            // data lives on the map pins, not this Reitti timeline. Respect an explicit
-            // user choice once they've toggled it.
-            timelineHidden: localStorage.getItem('timelineHidden') === null
-                ? true
-                : localStorage.getItem('timelineHidden') === 'true',
+            timelineHidden: localStorage.getItem('timelineHidden') === 'true',
             datepickerHidden: localStorage.getItem('datepickerHidden') === 'true',
-            timelineControlsHidden: localStorage.getItem('timelineControlsHidden') === 'true'
+            // Event map: the playback time-control bar (stopwatch toggle) starts
+            // hidden by default; users can reveal it. Respect an explicit choice.
+            timelineControlsHidden: localStorage.getItem('timelineControlsHidden') === null
+                ? true
+                : localStorage.getItem('timelineControlsHidden') === 'true'
         };
         
         this.applySettings(settings);

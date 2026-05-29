@@ -61,26 +61,58 @@ public class EventMapService {
         sql.append(" ORDER BY e.starts_at ASC LIMIT 1000");
 
         Instant now = Instant.now();
-        return jdbc.query(sql.toString(), (rs, n) -> {
-            Instant startsAt = rs.getTimestamp("starts_at").toInstant();
-            Timestamp endTs = rs.getTimestamp("ends_at");
-            Instant endsAt = endTs != null ? endTs.toInstant() : null;
-            return new MapEvent(
-                    rs.getString("id"),
-                    rs.getString("title"),
-                    rs.getString("description"),
-                    rs.getString("category"),
-                    rs.getString("event_subkind"),
-                    startsAt,
-                    endsAt,
-                    computeState(startsAt, endsAt, now),
-                    rs.getString("venue_name"),
-                    rs.getString("city"),
-                    rs.getDouble("lat"),
-                    rs.getDouble("lng"),
-                    rs.getString("image_url"),
-                    rs.getString("source_url"));
-        }, args.toArray());
+        return jdbc.query(sql.toString(), (rs, n) -> mapRow(rs, now), args.toArray());
+    }
+
+    /**
+     * The day's agenda: events whose start falls within [from, to), ordered by
+     * start time. Backs the left-hand timeline panel on the event map (each row
+     * is one event, clickable to fly to its pin). Ended events are kept here —
+     * the timeline is a full-day view, not the "what's still on" map filter.
+     */
+    public List<MapEvent> eventsForRange(Instant from, Instant to, String category) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT e.id, e.title, e.description, e.category, e.event_subkind, " +
+                "       e.starts_at, e.ends_at, e.image_url, e.source_url, " +
+                "       v.name AS venue_name, v.city, v.lat, v.lng " +
+                "FROM eagledrive.events e " +
+                "JOIN eagledrive.venues v ON v.id = e.venue_id " +
+                "WHERE e.discarded_at IS NULL " +
+                "  AND v.discarded_at IS NULL " +
+                "  AND v.lat IS NOT NULL AND v.lng IS NOT NULL " +
+                "  AND e.starts_at >= ? AND e.starts_at < ? ");
+        List<Object> args = new ArrayList<>();
+        args.add(Timestamp.from(from));
+        args.add(Timestamp.from(to));
+        if (category != null && !category.isBlank()) {
+            sql.append(" AND e.category = ? ");
+            args.add(category);
+        }
+        sql.append(" ORDER BY e.starts_at ASC LIMIT 1000");
+
+        Instant now = Instant.now();
+        return jdbc.query(sql.toString(), (rs, n) -> mapRow(rs, now), args.toArray());
+    }
+
+    private MapEvent mapRow(java.sql.ResultSet rs, Instant now) throws java.sql.SQLException {
+        Instant startsAt = rs.getTimestamp("starts_at").toInstant();
+        Timestamp endTs = rs.getTimestamp("ends_at");
+        Instant endsAt = endTs != null ? endTs.toInstant() : null;
+        return new MapEvent(
+                rs.getString("id"),
+                rs.getString("title"),
+                rs.getString("description"),
+                rs.getString("category"),
+                rs.getString("event_subkind"),
+                startsAt,
+                endsAt,
+                computeState(startsAt, endsAt, now),
+                rs.getString("venue_name"),
+                rs.getString("city"),
+                rs.getDouble("lat"),
+                rs.getDouble("lng"),
+                rs.getString("image_url"),
+                rs.getString("source_url"));
     }
 
     private String computeState(Instant startsAt, Instant endsAt, Instant now) {
