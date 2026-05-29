@@ -19,7 +19,7 @@
     "dedicatedcode": {
       "type": "vector",
       "url": "https://tiles.dedicatedcode.com/planet",
-      "attribution": "© <a href='https://openfreemap.org' target='_blank'>OpenFreeMap</a> © <a href='https://www.openstreetmap.org/copyright' target='_blank'>OSM</a>",
+      "attribution": "\u00a9 <a href='https://openfreemap.org' target='_blank'>OpenFreeMap</a> \u00a9 <a href='https://www.openstreetmap.org/copyright' target='_blank'>OSM</a>",
       "maxzoom": 14,
       "minzoom": 0
     },
@@ -31,7 +31,7 @@
       "tileSize": 256,
       "encoding": "terrarium",
       "maxzoom": 14,
-      "attribution": "© <a href='https://mapterhorn.com' target='_blank'>Mapterhorn</a>"
+      "attribution": "\u00a9 <a href='https://mapterhorn.com' target='_blank'>Mapterhorn</a>"
     },
     "satellite-source": {
       "type": "raster",
@@ -43,20 +43,6 @@
       "attribution": "Powered by <a href='https://www.esri.com' target='_blank'>Esri</a> | Sources: Esri, Maxar, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community"
     }
   },
-  "terrain": {
-    "source": "terrain-source",
-    "exaggeration": 1
-  },
-  "fog": {
-    "range": [
-      0.5,
-      10
-    ],
-    "color": "#4a4e53",
-    "high-color": "#212224",
-    "space-color": "#212224",
-    "horizon-blend": 0.1
-  },
   "light": {
     "anchor": "viewport",
     "color": "#f7f8f9",
@@ -65,27 +51,6 @@
       1.15,
       210,
       30
-    ]
-  },
-  "sky": {
-    "sky-color": "#1d1d1d",
-    "horizon-color": "#4a4e53",
-    "fog-color": "#1d1d1d",
-    "fog-ground-blend": 0.5,
-    "horizon-fog-blend": 0.95,
-    "sky-horizon-blend": 0.7,
-    "atmosphere-blend": [
-      "interpolate",
-      [
-        "linear"
-      ],
-      [
-        "zoom"
-      ],
-      2,
-      1,
-      6,
-      0
     ]
   },
   "glyphs": "/fonts/{fontstack}/{range}.pbf",
@@ -829,26 +794,6 @@
           2.5
         ]
       }
-    },
-    {
-      "id": "hillshading",
-      "type": "hillshade",
-      "paint": {
-        "hillshade-exaggeration": 1,
-        "hillshade-shadow-color": [
-          "rgba(150, 150, 150, 1)"
-        ],
-        "hillshade-method": "igor",
-        "hillshade-illumination-anchor": "viewport",
-        "hillshade-highlight-color": [
-          "rgba(255, 255, 255, 1)"
-        ]
-      },
-      "layout": {
-        "visibility": "visible"
-      },
-      "source": "terrain-source",
-      "maxzoom": 24
     },
     {
       "id": "landcover-ice-shelf",
