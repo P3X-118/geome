@@ -45,15 +45,11 @@ public class MapStyleController {
 
     @GetMapping(value = "/reitti.json", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<JsonNode> getStyle(@AuthenticationPrincipal User user, HttpServletRequest request) throws IOException {
-        ClassPathResource resource = new ClassPathResource("static/map/reitti.json");
+        // The city event map always uses the colored basemap. Reitti's uncolored
+        // (monochrome grey) style existed to make personal GPS tracks pop; for a
+        // public event map it just looked "greyed out". Everyone gets colored.json.
         ClassPathResource coloredResource = new ClassPathResource("static/map/colored.json");
-
-        // Anonymous / public viewers (user == null) get the default uncolored style.
-        boolean colored = user != null
-                && this.userSettingsJdbcService.getOrCreateDefaultSettings(user.getId()).isPreferColoredMap();
-        JsonNode style = colored
-                ? objectMapper.readTree(coloredResource.getInputStream())
-                : objectMapper.readTree(resource.getInputStream());
+        JsonNode style = objectMapper.readTree(coloredResource.getInputStream());
 
         if (this.tileCacheEnabled) {
             style = rewriteUrlsForProxy(style, request);
