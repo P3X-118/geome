@@ -3,6 +3,7 @@ package com.dedicatedcode.reitti.controller;
 import com.dedicatedcode.reitti.dto.TimelineData;
 import com.dedicatedcode.reitti.dto.TimelineEntry;
 import com.dedicatedcode.reitti.dto.UserTimelineData;
+import com.dedicatedcode.reitti.model.TimeDisplayMode;
 import com.dedicatedcode.reitti.model.security.User;
 import com.dedicatedcode.reitti.model.security.UserSettings;
 import com.dedicatedcode.reitti.repository.UserJdbcService;
@@ -24,6 +25,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Objects;
 
 /**
@@ -59,12 +61,26 @@ public class TimelineController {
                                           @RequestParam(required = false, defaultValue = "UTC") String timezone,
                                           Authentication principal, Model model) {
 
-        List<String> authorities = principal.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
-
         ZoneId userTimezone = ZoneId.of(timezone);
 
-        User user = userJdbcService.findByUsername(principal.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        // Anonymous / public viewers get an empty timeline (no personal data). The
+        // event map is public; the date-picker's htmx load hits this endpoint, so it
+        // must return a harmless empty fragment for anonymous instead of redirecting
+        // to login (which caused an OIDC reload loop).
+        Optional<User> userOpt = principal != null
+                ? userJdbcService.findByUsername(principal.getName())
+                : Optional.empty();
+        if (userOpt.isEmpty()) {
+            model.addAttribute("timelineData", new TimelineData(List.of()));
+            model.addAttribute("startDate", startDate);
+            model.addAttribute("endDate", endDate);
+            model.addAttribute("timezone", timezone);
+            model.addAttribute("isRange", true);
+            model.addAttribute("timeDisplayMode", TimeDisplayMode.DEFAULT);
+            return "fragments/timeline :: timeline-content";
+        }
+        List<String> authorities = principal.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
+        User user = userOpt.get();
 
         UserSettings userSettings = userSettingsJdbcService.getOrCreateDefaultSettings(user.getId());
 
