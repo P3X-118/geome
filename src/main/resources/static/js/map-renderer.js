@@ -72,9 +72,7 @@ class MapRenderer {
         }
         this.map = new maplibregl.Map(mapOptions);
 
-        if (!(this.viewState.fixed || this.viewState.hideAttribution)) {
-            this.map.addControl(new maplibregl.AttributionControl(), 'top-right');
-        }
+        // Attribution control removed for the eagledrive event-map embed.
         // Photo clustering (Immich) was removed in the geome event-map strip.
         this.avatarMarkers = new Map(); // Store markers by user ID
         this.showAvatars = false;
@@ -140,14 +138,22 @@ class MapRenderer {
         this._initialLoadPromise = new Promise(resolve => {
             this.map.once('style.load', async () => {
                 console.log('Initial style loaded!'); // For debugging
-                await this._switchMapBuildingLayer(this.viewState.renderBuildings && this.viewState.is3d);
-                await this._switchTerrainLayer(this.viewState.renderTerrain);
-                await this._switchSatelliteLayer(this.viewState.renderSatelliteView);
-                await this._switchProjection(this.viewState.renderGlobe);
-                this._syncPitchBearingState(false);
+                // Reveal the basemap as soon as the style loads. The optional 3D /
+                // terrain / satellite enhancements below must never gate canvas
+                // visibility — a failing terrain DEM was stalling this handler and
+                // leaving the map grey (canvas stays opacity:0 until .is-loaded).
                 this.element.classList.remove('is-loading');
                 this.element.classList.add('is-loaded');
                 resolve();
+                try {
+                    await this._switchMapBuildingLayer(this.viewState.renderBuildings && this.viewState.is3d);
+                    await this._switchTerrainLayer(this.viewState.renderTerrain);
+                    await this._switchSatelliteLayer(this.viewState.renderSatelliteView);
+                    await this._switchProjection(this.viewState.renderGlobe);
+                    this._syncPitchBearingState(false);
+                } catch (e) {
+                    console.warn('Optional map layer setup failed (non-fatal):', e);
+                }
             });
         });
 
