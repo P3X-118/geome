@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Mark the page embedded BEFORE body renders so the eagledrive header is
+         hidden + panels not shifted when geome runs inside the app's Map tab. -->
+    <script>if (window.self !== window.top) document.documentElement.classList.add('ed-embedded');</script>
     <title th:text="#{page.title}">Reitti - Your Location Timeline</title>
     <link rel="manifest" crossorigin="use-credentials" th:href="@{/manifest.json}">
     <link rel="apple-touch-icon" th:href="@{/img/logo-192x192.png}">
@@ -38,7 +41,27 @@
     <script th:src="@{/js/SettingsMenu.js}"></script>
     <script th:src="@{/js/event-layer.js}"></script>
 </head>
-<body>
+<body class="ed-map">
+<header id="ed-header" class="ed-header">
+    <a class="ed-brand" href="https://eagledrive.live" title="eagledrive.live">
+        <span class="ed-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+                <line x1="16" y1="8" x2="2" y2="22"></line>
+                <line x1="17.5" y1="15" x2="9" y2="15"></line>
+            </svg>
+        </span>
+        <span class="ed-brand-text">eagledrive<span class="ed-brand-dot">.live</span></span>
+    </a>
+    <span class="ed-spacer"></span>
+    <span class="ed-account">
+        <span sec:authorize="isAuthenticated()" class="ed-user" sec:authentication="name">user</span>
+        <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post">
+            <button type="submit" class="ed-btn ed-btn-ghost">Sign out</button>
+        </form>
+        <a sec:authorize="!isAuthenticated()" class="ed-btn ed-btn-accent" href="/oauth2/authorization/oauth">Sign in</a>
+    </span>
+</header>
 <div id="new-map" style="display: block"></div>
 <div id="loading-overlay" class="loading-overlay">
     <div class="progress-container">

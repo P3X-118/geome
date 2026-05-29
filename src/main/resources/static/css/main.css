@@ -2242,4 +2242,55 @@ button:disabled {
 .timeline-entry.event-state-happening_soon .event-state-badge { background: #f5a623; color: #1a1a1a; }
 .timeline-entry.event-state-upcoming .event-state-badge { background: #1d9bf0; color: #fff; }
 
+/* ---- eagledrive.live header on the standalone map (map.eagledrive.live) ----
+   Mirrors the app's AppHeader aesthetic (azure brand + account/sign-in).
+   Hidden when geome is embedded in the app (the app supplies its own header). */
+.ed-header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    background: #0f1014;
+    border-bottom: 1px solid #1e2128;
+    z-index: 60;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+html.ed-embedded .ed-header { display: none; }
+.ed-brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+.ed-logo {
+    width: 30px; height: 30px; border-radius: 7px;
+    background: #4f8cff; color: #070a12;
+    display: flex; align-items: center; justify-content: center;
+    flex: 0 0 auto;
+}
+.ed-logo svg { width: 18px; height: 18px; display: block; }
+.ed-brand-text { color: #f5f6f8; font-size: 17px; font-weight: 800; letter-spacing: -0.4px; }
+.ed-brand-dot { color: #4f8cff; }
+.ed-spacer { flex: 1 1 auto; }
+.ed-account { display: flex; align-items: center; gap: 10px; }
+.ed-user {
+    color: #aab0bb; font-size: 13px; font-weight: 600;
+    max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ed-account form { margin: 0; }
+.ed-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 14px; border-radius: 16px;
+    font-size: 13px; font-weight: 700; line-height: 1;
+    text-decoration: none; cursor: pointer; border: none;
+}
+.ed-btn-accent { background: #4f8cff; color: #070a12; }
+.ed-btn-accent:hover { background: #73a4ff; }
+.ed-btn-ghost { background: transparent; color: #aab0bb; border: 1px solid #2a2e38; }
+.ed-btn-ghost:hover { color: #f5f6f8; border-color: #3a3f4b; }
+
+/* Push the map's left panels below the header (map page only, not when embedded). */
+html:not(.ed-embedded) body.ed-map .timeline,
+html:not(.ed-embedded) body.ed-map .navigation-container { top: 52px; }
+html:not(.ed-embedded) body.ed-map .timeline-container { padding-top: 16px; }
+
 
