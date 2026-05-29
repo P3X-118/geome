@@ -40,6 +40,11 @@ public class SecurityConfig {
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/fonts/**", "/setup/**").permitAll()
                         .requestMatchers("/map/**").permitAll()
                         .requestMatchers("/api/v1/events", "/api/v1/events/**").permitAll()
+                        // Phase 3 read endpoint — anonymous gating happens in
+                        // SharedLocationsController (returns [] for anonymous);
+                        // permit here so the frontend can always call it as JSON
+                        // without first being bounced to /login.
+                        .requestMatchers("/api/v1/shared-locations").permitAll()
                         .requestMatchers("/timeline/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/settings/logging", "/settings/logging/**").hasRole(Role.ADMIN.name())
