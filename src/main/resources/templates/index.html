@@ -515,6 +515,16 @@
 
 
         mapRenderer.setGpsDataManagers(gpsDataManagers);
+
+        // Anonymous / public viewers have no personal timeline, so no GpsDataManager
+        // ever reaches the 'complete' stage that fades the loading overlay. Without
+        // this guard the grey overlay stays at opacity 1 and greys out the map.
+        if (gpsDataManagers.length === 0) {
+            mapRenderer.finishedLoading();
+            fadeOutOverlay(document.getElementById('loading-overlay'));
+            return;
+        }
+
         gpsDataManagers.forEach((gpsDataManager, index) => {
             let lastRenderedPointCount = 0;
             gpsDataManager.load(requestedStart, requestedEnd, (current, total, stage) => {
