@@ -1,10 +1,18 @@
 class MapControls {
     constructor(element) {
         this.eventListeners = [];
-        if (window.localStorage.getItem('is3d') === null) {
-            localStorage.setItem('is3d', 'true');
-            localStorage.setItem('displayTerrain', 'true');
-            localStorage.setItem('displayBuildings', 'true');
+        // The eagledrive event map is a flat 2D colored map. Reitti defaulted
+        // 3D / terrain / buildings ON, which rendered a washed-out terrain-relief
+        // basemap. Force flat defaults once (versioned so we also reset visitors
+        // who already cached the old 3D-on state); users can still toggle after.
+        const FLAT_DEFAULTS_VERSION = 'edrive-flat-v1';
+        if (localStorage.getItem('mapDefaultsVersion') !== FLAT_DEFAULTS_VERSION) {
+            localStorage.setItem('is3d', 'false');
+            localStorage.setItem('displayTerrain', 'false');
+            localStorage.setItem('displayBuildings', 'false');
+            localStorage.setItem('displaySatelliteView', 'false');
+            localStorage.setItem('displayGlobeProjection', 'false');
+            localStorage.setItem('mapDefaultsVersion', FLAT_DEFAULTS_VERSION);
         }
         this.element = document.getElementById(element);
         this.element.innerHTML = `
@@ -13,19 +21,19 @@ class MapControls {
                 <i class="lni lni-map-marker-1"></i>
             </button>
             <div class="map-controls" id="map-controls">
-                <button type="button" class="btn map-control-btn active" id="toggle-3d-btn" title="${t('map.display-control.mode.3d.enabled.title')}">
+                <button type="button" class="btn map-control-btn" id="toggle-3d-btn" title="${t('map.display-control.mode.3d.enabled.title')}">
                     <i class="lni lni-map-marker-1"></i>
                     <span>${t('map.display-control.mode.3d.enabled.text')}</span>
                 </button>
-                <button type="button" class="btn map-control-btn active" id="toggle-globeprojection-btn" title="${t('map.display-control.globe_projection.enabled.title')}">
+                <button type="button" class="btn map-control-btn" id="toggle-globeprojection-btn" title="${t('map.display-control.globe_projection.enabled.title')}">
                     <i class="lni lni-globe-1"></i>
                     <span>${t('map.display-control.globe_projection.enabled.text')}</span>
                 </button>
-                <button type="button" class="btn map-control-btn active" id="toggle-terrain-btn" title="${t('map.display-control.terrain.enabled.title')}">
+                <button type="button" class="btn map-control-btn" id="toggle-terrain-btn" title="${t('map.display-control.terrain.enabled.title')}">
                     <i class="lni lni-mountains-2"></i>
                     <span>${t('map.display-control.terrain.enabled.text')}</span>
                 </button>
-                <button type="button" class="btn map-control-btn active" id="toggle-buildings-btn" title="${t('map.display-control.buildings.enabled.title')}">
+                <button type="button" class="btn map-control-btn" id="toggle-buildings-btn" title="${t('map.display-control.buildings.enabled.title')}">
                     <i class="lni lni-buildings-1"></i>
                     <span>${t('map.display-control.buildings.enabled.text')}</span>
                 </button>
