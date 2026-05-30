@@ -8,6 +8,8 @@ import com.dedicatedcode.reitti.service.UserService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
@@ -19,6 +21,10 @@ import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Component
@@ -110,7 +116,7 @@ public class CustomOidcUserService extends OidcUserService {
                 downloadAndSaveAvatar(user.getId(), avatarUrl);
             }
             
-            return new ExternalUser(updatedUser, oidcUser);
+            return new ExternalUser(updatedUser, oidcUser, extractEagledriveAuthorities(oidcUser));
         } else if (registrationEnabled) {
             User user = this.userService.createNewUser(preferredUsername, displayName, oidcUserId, profileUrl);
 
@@ -118,7 +124,7 @@ public class CustomOidcUserService extends OidcUserService {
                 downloadAndSaveAvatar(user.getId(), avatarUrl);
             }
             
-            return new ExternalUser(user, oidcUser);
+            return new ExternalUser(user, oidcUser, extractEagledriveAuthorities(oidcUser));
         } else {
             throw new UsernameNotFoundException("No internal user found for username: " + preferredUsername);
         }
@@ -127,6 +133,33 @@ public class CustomOidcUserService extends OidcUserService {
     // Made this package-local to allow mocking this out in testing. Do not touch!
     OidcUser getDefaultUser(OidcUserRequest userRequest) {
         return super.loadUser(userRequest);
+    }
+
+    // The eagledrive capability tiers (locked Phase 3 model) ride on the OIDC
+    // `groups` claim coming back from Authentik. Any group named "eagledrive-*"
+    // becomes a transient ROLE_EAGLEDRIVE_<UPPER> authority on the principal —
+    // checked at request time alongside the base ROLE_USER/ROLE_ADMIN. The
+    // per-user sharing graph (circles/location_shares) composes with these
+    // capabilities: the viewer must have the CAPABILITY AND be on the share's
+    // ACL. Unknown / non-eagledrive groups are ignored.
+    private static final String EDRIVE_GROUP_PREFIX = "eagledrive-";
+
+    static List<GrantedAuthority> extractEagledriveAuthorities(OidcUser oidcUser) {
+        Object claim = oidcUser != null ? oidcUser.getClaim("groups") : null;
+        if (!(claim instanceof Collection<?> groups)) {
+            return List.of();
+        }
+        List<GrantedAuthority> out = new ArrayList<>();
+        for (Object g : groups) {
+            if (!(g instanceof String name)) continue;
+            if (!name.startsWith(EDRIVE_GROUP_PREFIX)) continue;
+            String tail = name.substring(EDRIVE_GROUP_PREFIX.length())
+                    .toUpperCase(Locale.ROOT)
+                    .replace('-', '_');
+            if (tail.isEmpty()) continue;
+            out.add(new SimpleGrantedAuthority("ROLE_EAGLEDRIVE_" + tail));
+        }
+        return List.copyOf(out);
     }
 
     private static String getDisplayName(OidcUser oidcUser, String preferredUsername) {
