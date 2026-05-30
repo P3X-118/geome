@@ -2369,8 +2369,65 @@ html:not(.ed-embedded) body.ed-map .timeline-container { padding-top: 16px; }
     box-shadow: 0 1px 3px rgba(0,0,0,0.55);
     cursor: default;
 }
-.ed-pos-self { background: #3ddc8a; }
 .ed-pos-live { background: #4f8cff; }
 .ed-pos-pin_drop { background: #aab0bb; }
+/* Self pin: larger + pulsing halo so the user can find themselves. */
+.ed-pos-self {
+    width: 18px; height: 18px;
+    background: #3ddc8a;
+    box-shadow: 0 0 0 4px rgba(61, 220, 138, 0.35), 0 1px 3px rgba(0,0,0,0.55);
+    animation: ed-self-pulse 2s ease-in-out infinite;
+}
+@keyframes ed-self-pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(61, 220, 138, 0.45), 0 1px 3px rgba(0,0,0,0.55); }
+    50%      { box-shadow: 0 0 0 14px rgba(61, 220, 138, 0.0),  0 1px 3px rgba(0,0,0,0.55); }
+}
+
+/* Always-visible indicator while sharing is active (sits next to the FAB). */
+.ed-sharing-pill {
+    position: fixed;
+    top: 80px; right: 70px;
+    background: #15171d;
+    border: 1px solid #2a2e38;
+    color: #aab0bb;
+    border-radius: 18px;
+    padding: 6px 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 12px; font-weight: 700; line-height: 1.2;
+    z-index: 54;
+    display: flex; align-items: center; gap: 7px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+}
+.ed-sharing-pill.ed-public { color: #4f8cff; border-color: #4f8cff; }
+.ed-pill-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: currentColor;
+    animation: ed-dot-pulse 1.6s ease-in-out infinite;
+}
+@keyframes ed-dot-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.45; transform: scale(0.8); }
+}
+
+/* Center-top toast — clear feedback for share success / geolocation errors. */
+.ed-toast {
+    position: fixed;
+    top: 80px; left: 50%;
+    max-width: 90vw;
+    transform: translate(-50%, -16px);
+    padding: 12px 20px;
+    border-radius: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 13px; font-weight: 700; line-height: 1.4;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.55);
+    opacity: 0;
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 200;
+    text-align: center;
+}
+.ed-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.ed-toast-success { background: #3ddc8a; color: #0b1a13; }
+.ed-toast-error   { background: #f0556b; color: #1a0808; }
+.ed-toast-info    { background: #4f8cff; color: #070a12; }
 
 

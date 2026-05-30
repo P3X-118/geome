@@ -23,9 +23,36 @@
     let me = null;
     let watchId = null;
     let publishing = false;
+    let firstShareDone = false;  // becomes true after the first successful POST in a session
 
     function notifyPositionChanged() {
         window.dispatchEvent(new CustomEvent('ed:position-changed'));
+    }
+
+    function updateSharingIndicator(active) {
+        let pill = document.getElementById('ed-sharing-pill');
+        if (!active) { if (pill) pill.remove(); return; }
+        if (!pill) {
+            pill = document.createElement('div');
+            pill.id = 'ed-sharing-pill';
+            document.body.appendChild(pill);
+        }
+        const pubBox = document.getElementById('ed-public-pin');
+        const isPublic = pubBox && pubBox.checked;
+        pill.className = 'ed-sharing-pill' + (isPublic ? ' ed-public' : '');
+        pill.innerHTML = `<span class="ed-pill-dot"></span> ${isPublic ? 'Public pin · live' : 'Sharing'}`;
+    }
+
+    function showToast(msg, kind) {
+        const t = document.createElement('div');
+        t.className = 'ed-toast ed-toast-' + (kind || 'info');
+        t.textContent = msg;
+        document.body.appendChild(t);
+        requestAnimationFrame(() => t.classList.add('show'));
+        setTimeout(() => {
+            t.classList.remove('show');
+            setTimeout(() => t.remove(), 300);
+        }, kind === 'error' ? 8000 : 4500);
     }
 
     async function api(method, url, body) {
@@ -120,16 +147,35 @@
 
     async function publishPosition(pos) {
         try {
+            const pubBox = document.getElementById('ed-public-pin');
+            const isPublic = pubBox && pubBox.checked;
             await api('POST', POSITION_URL, {
                 lat: pos.coords.latitude,
                 lng: pos.coords.longitude,
                 accuracyM: pos.coords.accuracy,
-                publicPin: document.getElementById('ed-public-pin').checked
+                publicPin: isPublic
             });
             setStatus(`Position shared at ${new Date().toLocaleTimeString()}`);
             notifyPositionChanged();
+            updateSharingIndicator(true);
+            if (!firstShareDone) {
+                firstShareDone = true;
+                try {
+                    if (window.mapRenderer && window.mapRenderer.map) {
+                        window.mapRenderer.map.flyTo({
+                            center: [pos.coords.longitude, pos.coords.latitude],
+                            zoom: 15,
+                            duration: 1500
+                        });
+                    }
+                } catch {}
+                showToast(isPublic
+                    ? 'Sharing your location · publicly visible'
+                    : 'Sharing your location', 'success');
+            }
         } catch (e) {
             setStatus('Share failed: ' + e.message);
+            showToast('Share failed: ' + e.message, 'error');
         }
     }
 
@@ -139,22 +185,39 @@
             if (watchId != null) navigator.geolocation.clearWatch(watchId);
             watchId = null;
             publishing = false;
+            firstShareDone = false;
             btn.textContent = 'Start sharing';
-            setStatus('Sharing stopped');
+            setStatus('Sharing stopped.');
+            updateSharingIndicator(false);
             return;
         }
         if (!navigator.geolocation) {
-            setStatus('Geolocation not supported in this browser');
+            setStatus('Geolocation is not available in this browser.');
+            showToast('Geolocation not available in this browser', 'error');
             return;
         }
-        setStatus('Requesting location…');
-        watchId = navigator.geolocation.watchPosition(
-            publishPosition,
-            (err) => setStatus('Geolocation error: ' + err.message),
-            { enableHighAccuracy: true, maximumAge: 30000, timeout: 60000 }
-        );
+        setStatus('Requesting your location… grant the browser permission prompt to continue.');
         publishing = true;
         btn.textContent = 'Stop sharing';
+        watchId = navigator.geolocation.watchPosition(
+            publishPosition,
+            (err) => {
+                const msg = ({
+                    1: 'Location permission denied. Click the lock / location icon in your browser address bar, allow location for this site, then click Start sharing again.',
+                    2: 'Your location is unavailable right now. Try again outdoors or check your device location services.',
+                    3: 'Locating you took too long. Click Start sharing to try again.'
+                })[err.code] || ('Geolocation error: ' + err.message);
+                setStatus(msg);
+                showToast(msg, 'error');
+                // Stop the watch so it doesn't keep firing the same error.
+                if (watchId != null) navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+                publishing = false;
+                btn.textContent = 'Start sharing';
+                updateSharingIndicator(false);
+            },
+            { enableHighAccuracy: true, maximumAge: 30000, timeout: 60000 }
+        );
     }
 
     async function onPublicPin(e) {
@@ -163,8 +226,9 @@
             notifyPositionChanged();
         } catch (err) {
             // No position yet -> 404. The next watchPosition POST will carry
-            // this flag, so just silently ignore.
+            // this flag (read from the checkbox at POST time), so ignore.
         }
+        if (publishing) updateSharingIndicator(true);
     }
 
     // -------- Circles --------
