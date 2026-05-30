@@ -40,6 +40,10 @@ public class SecurityConfig {
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/fonts/**", "/setup/**").permitAll()
                         .requestMatchers("/map/**").permitAll()
                         .requestMatchers("/api/v1/events", "/api/v1/events/**").permitAll()
+                        // /api/v1/me is permit-all: returns { authenticated: false } for
+                        // anonymous so the share-controls JS can decide whether to mount
+                        // anything without first being bounced to /login.
+                        .requestMatchers("/api/v1/me").permitAll()
                         // Phase 3 read endpoint — anonymous gating happens in
                         // SharedLocationsController (returns [] for anonymous);
                         // permit here so the frontend can always call it as JSON
