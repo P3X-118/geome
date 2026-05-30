@@ -1,29 +1,32 @@
-// Phase 3 sharing UI for geome.
+// Phase 3 sharing UI (WRITE side + management) for geome.
 //
-// Read side : poll /api/v1/positions/visible and render maplibre markers
-//             colored by mode (self / live / pin_drop). Anonymous viewers
-//             never mount any of this — the public event feed is unchanged.
-// Write side: a top-right floating control with
-//               - Share location (browser geolocation -> POST /positions/me)
-//               - Public pin-drop toggle (PATCH /positions/me/public-pin)
-//               - Circles list + create / delete / invite / share / revoke
+// Mounts a top-right floating control with
+//   - Share location (browser geolocation -> POST /positions/me)
+//   - Public pin-drop toggle (PATCH /positions/me/public-pin)
+//   - Circles list + create / delete / invite / share / revoke
+//
+// Anonymous viewers never mount any of this. The READ side (rendering visible
+// or public-pin markers on the map) lives in position-layer.js and runs for
+// everyone; this file dispatches `ed:position-changed` after a successful
+// write so that layer refreshes immediately.
 //
 // Live-mode shares are only offered if the user has ROLE_EAGLEDRIVE_LIVE
 // (the server enforces too — UI gating is a courtesy).
 
 (function () {
-    const REFRESH_MS = 30000;
     const ME_URL = '/api/v1/me';
-    const VISIBLE_URL = '/api/v1/positions/visible';
     const POSITION_URL = '/api/v1/positions/me';
     const PIN_URL = '/api/v1/positions/me/public-pin';
     const CIRCLES_URL = '/api/v1/circles';
     const SHARES_URL = '/api/v1/location-shares';
 
     let me = null;
-    const markers = new Map(); // userId -> maplibregl.Marker
     let watchId = null;
     let publishing = false;
+
+    function notifyPositionChanged() {
+        window.dispatchEvent(new CustomEvent('ed:position-changed'));
+    }
 
     async function api(method, url, body) {
         const opts = { method, credentials: 'same-origin', headers: {} };
@@ -44,57 +47,10 @@
         return !!(me && me.authorities && me.authorities.includes(name));
     }
 
-    function waitForMap(cb) {
-        const t = setInterval(() => {
-            if (window.mapRenderer && window.mapRenderer.map) {
-                clearInterval(t);
-                cb();
-            }
-        }, 250);
-    }
-
     function escapeHtml(s) {
         return String(s ?? '').replace(/[&<>"']/g, c => (
             { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
         ));
-    }
-
-    // -------- Position layer (read) --------
-    async function refreshVisible() {
-        try {
-            const positions = await api('GET', VISIBLE_URL);
-            const seen = new Set();
-            for (const p of positions) {
-                seen.add(p.userId);
-                upsertMarker(p);
-            }
-            for (const [uid, m] of markers.entries()) {
-                if (!seen.has(uid)) {
-                    m.remove();
-                    markers.delete(uid);
-                }
-            }
-        } catch (e) {
-            console.warn('[eagledrive] visible-positions refresh failed', e);
-        }
-    }
-
-    function upsertMarker(p) {
-        const lngLat = [p.lng, p.lat];
-        const title = `${p.displayName || p.username} · ${p.mode} · ${new Date(p.updatedAt).toLocaleString()}`;
-        let m = markers.get(p.userId);
-        if (m) {
-            m.setLngLat(lngLat);
-            const el = m.getElement();
-            el.className = 'ed-pos-marker ed-pos-' + p.mode;
-            el.title = title;
-            return;
-        }
-        const el = document.createElement('div');
-        el.className = 'ed-pos-marker ed-pos-' + p.mode;
-        el.title = title;
-        m = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(window.mapRenderer.map);
-        markers.set(p.userId, m);
     }
 
     // -------- Share control (write) --------
@@ -171,7 +127,7 @@
                 publicPin: document.getElementById('ed-public-pin').checked
             });
             setStatus(`Position shared at ${new Date().toLocaleTimeString()}`);
-            refreshVisible();
+            notifyPositionChanged();
         } catch (e) {
             setStatus('Share failed: ' + e.message);
         }
@@ -204,6 +160,7 @@
     async function onPublicPin(e) {
         try {
             await api('PATCH', PIN_URL, { publicPin: e.target.checked });
+            notifyPositionChanged();
         } catch (err) {
             // No position yet -> 404. The next watchPosition POST will carry
             // this flag, so just silently ignore.
@@ -347,11 +304,7 @@
             me = await r.json();
         } catch { me = { authenticated: false }; }
         if (!me || !me.authenticated) return;
-        waitForMap(() => {
-            mountControl();
-            refreshVisible();
-            setInterval(refreshVisible, REFRESH_MS);
-        });
+        mountControl();
     }
 
     if (document.readyState === 'loading') {

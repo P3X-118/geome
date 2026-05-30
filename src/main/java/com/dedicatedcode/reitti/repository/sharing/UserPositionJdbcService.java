@@ -57,6 +57,24 @@ public class UserPositionJdbcService {
         jdbc.update("UPDATE user_positions SET public_pin = ? WHERE user_id = ?", publicPin, userId);
     }
 
+    /**
+     * Public pin-drop beacons. Anyone (including anonymous viewers) sees these
+     * — they're the explicit "public sharing = pin-drop beacon" tier of the
+     * locked Phase 3 model. No live mode here; pin_drop is the only fidelity
+     * we expose without authentication.
+     */
+    @Transactional(readOnly = true)
+    public List<VisiblePosition> publicPins() {
+        String sql =
+                "SELECT up.user_id, up.lat, up.lng, up.updated_at, " +
+                "       COALESCE(u.display_name, u.username) AS display_name, u.username, " +
+                "       'pin_drop' AS mode " +
+                "FROM user_positions up JOIN users u ON u.id = up.user_id " +
+                "WHERE up.public_pin = true " +
+                "ORDER BY up.user_id";
+        return jdbc.query(sql, VIS_ROW);
+    }
+
     @Transactional(readOnly = true)
     public Optional<UserPosition> findOne(Long userId) {
         return jdbc.query("SELECT * FROM user_positions WHERE user_id = ?", POS_ROW, userId)

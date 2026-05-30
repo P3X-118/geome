@@ -44,6 +44,9 @@ public class SecurityConfig {
                         // anonymous so the share-controls JS can decide whether to mount
                         // anything without first being bounced to /login.
                         .requestMatchers("/api/v1/me").permitAll()
+                        // Phase 3 public pin-drop beacons — opt-in, anonymous-readable.
+                        // Only returns rows where the user set publicPin = true.
+                        .requestMatchers("/api/v1/positions/public").permitAll()
                         // Phase 3 read endpoint — anonymous gating happens in
                         // SharedLocationsController (returns [] for anonymous);
                         // permit here so the frontend can always call it as JSON

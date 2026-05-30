@@ -59,6 +59,17 @@ public class PositionController {
         return positions.visibleTo(principal.getId());
     }
 
+    /**
+     * Public pin-drop beacons — opt-in, anonymous-readable. The locked Phase 3
+     * model: "public sharing = pin-drop beacon (static, NOT live following)".
+     * Permit-all (declared in SecurityConfig); returns only rows where the
+     * user has set publicPin = true.
+     */
+    @GetMapping("/public")
+    public List<VisiblePosition> publicBeacons() {
+        return positions.publicPins();
+    }
+
     public record PositionBody(double lat, double lng, Double accuracyM, Boolean publicPin) {
         boolean valid() {
             return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
