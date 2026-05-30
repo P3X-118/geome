@@ -147,6 +147,8 @@ public class CustomOidcUserService extends OidcUserService {
     static List<GrantedAuthority> extractEagledriveAuthorities(OidcUser oidcUser) {
         Object claim = oidcUser != null ? oidcUser.getClaim("groups") : null;
         if (!(claim instanceof Collection<?> groups)) {
+            log.info("OIDC groups claim absent or not a collection (claim={})",
+                    claim == null ? "null" : claim.getClass().getName());
             return List.of();
         }
         List<GrantedAuthority> out = new ArrayList<>();
@@ -159,6 +161,7 @@ public class CustomOidcUserService extends OidcUserService {
             if (tail.isEmpty()) continue;
             out.add(new SimpleGrantedAuthority("ROLE_EAGLEDRIVE_" + tail));
         }
+        log.info("OIDC groups claim → authorities: groups={} authorities={}", groups, out);
         return List.copyOf(out);
     }
 
