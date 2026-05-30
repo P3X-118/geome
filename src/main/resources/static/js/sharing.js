@@ -179,44 +179,97 @@
         }
     }
 
-    function toggleSharing() {
+    function geolocErrorMessage(err) {
+        return ({
+            1: 'Location permission denied. Click the lock / location icon in your browser address bar, allow location for this site, then click Start sharing again.',
+            2: 'Your location is unavailable right now. Try again outdoors or check your device location services.',
+            3: 'Locating you took too long. Click Start sharing to try again.'
+        })[err && err.code] || ('Geolocation error: ' + ((err && err.message) || err));
+    }
+
+    function stopSharing() {
         const btn = document.getElementById('ed-share-toggle');
+        if (watchId != null) navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+        publishing = false;
+        firstShareDone = false;
+        if (btn) btn.textContent = 'Start sharing';
+        updateSharingIndicator(false);
+    }
+
+    async function toggleSharing() {
+        const btn = document.getElementById('ed-share-toggle');
+        console.log('[eagledrive] toggleSharing clicked; publishing=', publishing);
         if (publishing) {
-            if (watchId != null) navigator.geolocation.clearWatch(watchId);
-            watchId = null;
-            publishing = false;
-            firstShareDone = false;
-            btn.textContent = 'Start sharing';
+            stopSharing();
             setStatus('Sharing stopped.');
-            updateSharingIndicator(false);
             return;
         }
         if (!navigator.geolocation) {
-            setStatus('Geolocation is not available in this browser.');
-            showToast('Geolocation not available in this browser', 'error');
+            const msg = 'Geolocation is not available in this browser.';
+            setStatus(msg); showToast(msg, 'error');
             return;
         }
-        setStatus('Requesting your location… grant the browser permission prompt to continue.');
+        // Proactive permission probe — gives instant feedback when the user has
+        // previously denied location (browsers often suppress the prompt then,
+        // and watchPosition just sits there silently).
+        if (navigator.permissions && navigator.permissions.query) {
+            try {
+                const perm = await navigator.permissions.query({ name: 'geolocation' });
+                console.log('[eagledrive] geolocation permission state:', perm.state);
+                if (perm.state === 'denied') {
+                    const msg = 'Location is BLOCKED for this site. Click the lock / location icon in your browser address bar, allow Location, then click Start sharing again.';
+                    setStatus(msg); showToast(msg, 'error');
+                    return;
+                }
+            } catch (e) {
+                console.log('[eagledrive] permissions.query failed (non-fatal):', e);
+            }
+        }
+
         publishing = true;
         btn.textContent = 'Stop sharing';
-        watchId = navigator.geolocation.watchPosition(
-            publishPosition,
-            (err) => {
-                const msg = ({
-                    1: 'Location permission denied. Click the lock / location icon in your browser address bar, allow location for this site, then click Start sharing again.',
-                    2: 'Your location is unavailable right now. Try again outdoors or check your device location services.',
-                    3: 'Locating you took too long. Click Start sharing to try again.'
-                })[err.code] || ('Geolocation error: ' + err.message);
-                setStatus(msg);
-                showToast(msg, 'error');
-                // Stop the watch so it doesn't keep firing the same error.
-                if (watchId != null) navigator.geolocation.clearWatch(watchId);
-                watchId = null;
-                publishing = false;
-                btn.textContent = 'Start sharing';
-                updateSharingIndicator(false);
+        // Show the pill immediately so the user has visible feedback while we
+        // wait on the browser's permission prompt + first GPS fix.
+        updateSharingIndicator(true);
+        const pill = document.getElementById('ed-sharing-pill');
+        if (pill) {
+            pill.innerHTML = '<span class="ed-pill-dot"></span> Locating…';
+            pill.className = 'ed-sharing-pill';
+        }
+        setStatus('Requesting your location… grant the browser permission prompt to continue.');
+
+        const opts = { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 };
+        console.log('[eagledrive] calling getCurrentPosition then watchPosition with', opts);
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                console.log('[eagledrive] first fix got', pos.coords);
+                publishPosition(pos);
+                // Now start watching for ongoing updates.
+                watchId = navigator.geolocation.watchPosition(
+                    publishPosition,
+                    (err) => {
+                        // Don't stop on transient timeout/unavailable mid-stream;
+                        // just status it. Only stop on hard permission denial.
+                        const msg = geolocErrorMessage(err);
+                        console.warn('[eagledrive] watchPosition error', err);
+                        setStatus(msg);
+                        if (err && err.code === 1) {
+                            stopSharing();
+                            showToast(msg, 'error');
+                        }
+                    },
+                    { enableHighAccuracy: true, maximumAge: 30000, timeout: 60000 }
+                );
             },
-            { enableHighAccuracy: true, maximumAge: 30000, timeout: 60000 }
+            (err) => {
+                const msg = geolocErrorMessage(err);
+                console.warn('[eagledrive] getCurrentPosition error', err);
+                setStatus(msg); showToast(msg, 'error');
+                stopSharing();
+            },
+            opts
         );
     }
 
