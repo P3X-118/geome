@@ -197,7 +197,14 @@
         updateSharingIndicator(false);
     }
 
-    async function toggleSharing() {
+    // NOTE: this MUST stay synchronous (no async/await before navigator.geolocation
+    // is called) — iOS Safari requires geolocation to be invoked directly from a
+    // user gesture; an `await` between the click and the call breaks that and the
+    // permission prompt never appears. Likewise the permissions probe is
+    // fire-and-forget (log only): iOS Safari's Permissions API lies about
+    // geolocation state ('denied' even when the user allowed it in Settings),
+    // so we never gate behavior on it.
+    function toggleSharing() {
         const btn = document.getElementById('ed-share-toggle');
         console.log('[eagledrive] toggleSharing clicked; publishing=', publishing);
         if (publishing) {
@@ -210,48 +217,38 @@
             setStatus(msg); showToast(msg, 'error');
             return;
         }
-        // Proactive permission probe — gives instant feedback when the user has
-        // previously denied location (browsers often suppress the prompt then,
-        // and watchPosition just sits there silently).
+
+        // Fire-and-forget permission state log (for DevTools debug only).
         if (navigator.permissions && navigator.permissions.query) {
             try {
-                const perm = await navigator.permissions.query({ name: 'geolocation' });
-                console.log('[eagledrive] geolocation permission state:', perm.state);
-                if (perm.state === 'denied') {
-                    const msg = 'Location is BLOCKED for this site. Click the lock / location icon in your browser address bar, allow Location, then click Start sharing again.';
-                    setStatus(msg); showToast(msg, 'error');
-                    return;
-                }
+                navigator.permissions.query({ name: 'geolocation' })
+                    .then(p => console.log('[eagledrive] permissions.query state:', p.state))
+                    .catch(e => console.log('[eagledrive] permissions.query rejected:', e));
             } catch (e) {
-                console.log('[eagledrive] permissions.query failed (non-fatal):', e);
+                console.log('[eagledrive] permissions.query threw:', e);
             }
         }
 
         publishing = true;
         btn.textContent = 'Stop sharing';
-        // Show the pill immediately so the user has visible feedback while we
-        // wait on the browser's permission prompt + first GPS fix.
         updateSharingIndicator(true);
         const pill = document.getElementById('ed-sharing-pill');
         if (pill) {
             pill.innerHTML = '<span class="ed-pill-dot"></span> Locating…';
             pill.className = 'ed-sharing-pill';
         }
-        setStatus('Requesting your location… grant the browser permission prompt to continue.');
+        setStatus('Requesting your location… on iOS, tap Allow on the Safari prompt.');
 
         const opts = { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 };
-        console.log('[eagledrive] calling getCurrentPosition then watchPosition with', opts);
+        console.log('[eagledrive] calling getCurrentPosition with', opts);
 
         navigator.geolocation.getCurrentPosition(
             (pos) => {
                 console.log('[eagledrive] first fix got', pos.coords);
                 publishPosition(pos);
-                // Now start watching for ongoing updates.
                 watchId = navigator.geolocation.watchPosition(
                     publishPosition,
                     (err) => {
-                        // Don't stop on transient timeout/unavailable mid-stream;
-                        // just status it. Only stop on hard permission denial.
                         const msg = geolocErrorMessage(err);
                         console.warn('[eagledrive] watchPosition error', err);
                         setStatus(msg);
