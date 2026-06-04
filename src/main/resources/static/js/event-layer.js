@@ -4,6 +4,14 @@
 // lifecycle state (live / happening_soon / upcoming). Phase 2 of the geome
 // event-map repurpose. See EventApiController / EventMapService.
 (function () {
+    // A specific non-events layer can be requested (e.g. ?layer=pet for the
+    // eagledrive app's pet-section embed) — skip events then so only that layer
+    // shows. No param (the default event map) or ?layer=events/all → load.
+    var _layer = (new URLSearchParams(window.location.search).get('layer') || '').toLowerCase();
+    if (_layer && _layer !== 'all' && _layer.indexOf('event') === -1) {
+        return;
+    }
+
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];

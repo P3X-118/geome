@@ -55,6 +55,25 @@ CREATE FOREIGN TABLE eagledrive.venues (
     discarded_at timestamptz
 ) SERVER eagledrive_src OPTIONS (schema_name 'public', table_name 'venues');
 
+-- vendors: the pet-care providers layer. kind is the eagledrive vendor_kind
+-- ENUM (absent in geome) → map to text, same trick as events.category.
+-- approx_lat/lng is the home-based-provider point; venue geo is the fallback.
+CREATE FOREIGN TABLE eagledrive.vendors (
+    id uuid,
+    slug text,
+    name text,
+    kind text,
+    subkind text,
+    image_url text,
+    approx_lat double precision,
+    approx_lng double precision,
+    venue_id uuid,
+    town text,
+    attributes jsonb,
+    closed_at timestamptz,
+    discarded_at timestamptz
+) SERVER eagledrive_src OPTIONS (schema_name 'public', table_name 'vendors');
+
 -- Sanity: count geo-located, non-discarded upcoming/live events.
 SELECT count(*) AS plottable_events
 FROM eagledrive.events e
@@ -62,3 +81,10 @@ JOIN eagledrive.venues v ON v.id = e.venue_id
 WHERE e.discarded_at IS NULL AND v.discarded_at IS NULL
   AND v.lat IS NOT NULL AND v.lng IS NOT NULL
   AND COALESCE(e.ends_at, e.starts_at + interval '3 hours') >= now();
+
+-- Sanity: count plottable pet-care providers (corridor + adjacent, live).
+SELECT count(*) AS plottable_pet_providers
+FROM eagledrive.vendors v
+LEFT JOIN eagledrive.venues ven ON ven.id = v.venue_id
+WHERE v.kind = 'pet_services' AND v.closed_at IS NULL AND v.discarded_at IS NULL
+  AND COALESCE(ven.lat, v.approx_lat) IS NOT NULL;
