@@ -6,6 +6,21 @@
     <!-- Mark the page embedded BEFORE body renders so the eagledrive header is
          hidden + panels not shifted when geome runs inside the app's Map tab. -->
     <script>if (window.self !== window.top) document.documentElement.classList.add('ed-embedded');</script>
+    <!-- ?layer=pet → the eagledrive pet-care provider map: a clean full-bleed
+         map with ONLY the pet pins. Hide the event/timeline chrome (date roller,
+         "no events", timeline panel, nav, controls) so it reads as a pet
+         directory, not the empty event map. See pet-layer.js. -->
+    <script>if (new URLSearchParams(location.search).get('layer') === 'pet') document.documentElement.classList.add('layer-pet');</script>
+    <style>
+      html.layer-pet #ed-header,
+      html.layer-pet .timeline,
+      html.layer-pet #date-picker-container,
+      html.layer-pet #timeline-controls,
+      html.layer-pet .navigation-container,
+      html.layer-pet .fab-container,
+      html.layer-pet #auto-update-overlay { display: none !important; }
+      html.layer-pet #new-map { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; }
+    </style>
     <title th:text="#{page.title}">Reitti - Your Location Timeline</title>
     <link rel="manifest" crossorigin="use-credentials" th:href="@{/manifest.json}">
     <link rel="apple-touch-icon" th:href="@{/img/logo-192x192.png}">
