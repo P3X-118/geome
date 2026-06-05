@@ -73,11 +73,21 @@
         if (window.console) console.log('[eagledrive] plotted ' + features.length + ' pet providers');
     }
 
+    var cachedVendors = null;
     function load(map) {
         fetch((window.contextPath || '') + '/api/v1/pet-providers', { credentials: 'same-origin' })
             .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (vendors) { plot(map, vendors); })
+            .then(function (vendors) { cachedVendors = vendors; plot(map, vendors); })
             .catch(function (e) { if (window.console) console.error('[eagledrive] pet layer failed', e); });
+    }
+
+    // Re-assert the layer when the map style reloads (a signed-in user's
+    // personal-timeline data can reload the style and drop custom layers), so
+    // the pet pins persist alongside the personal timeline.
+    function watchStyle(map) {
+        map.on('styledata', function () {
+            if (cachedVendors && !map.getSource('edrive-pets')) { plot(map, cachedVendors); }
+        });
     }
 
     var tries = 0;
@@ -86,6 +96,7 @@
         if (window.mapRenderer && window.mapRenderer.map) {
             clearInterval(iv);
             var m = window.mapRenderer.map;
+            watchStyle(m);
             if (m.isStyleLoaded && m.isStyleLoaded()) { load(m); }
             else { m.on('load', function () { load(m); }); }
         } else if (tries > 150) {

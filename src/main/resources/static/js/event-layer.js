@@ -73,11 +73,22 @@
         if (window.console) console.log('[eagledrive] plotted ' + features.length + ' events');
     }
 
+    var cachedEvents = null;
     function load(map) {
         fetch((window.contextPath || '') + '/api/v1/events', { credentials: 'same-origin' })
             .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (events) { plot(map, events); })
+            .then(function (events) { cachedEvents = events; plot(map, events); })
             .catch(function (e) { if (window.console) console.error('[eagledrive] events layer failed', e); });
+    }
+
+    // Re-assert the layer when the map style reloads. A signed-in user's
+    // personal-timeline data can trigger a style reload that drops custom
+    // sources/layers — without this the public events vanish once you sign in.
+    // The personal timeline + the public map should coexist.
+    function watchStyle(map) {
+        map.on('styledata', function () {
+            if (cachedEvents && !map.getSource('edrive-events')) { plot(map, cachedEvents); }
+        });
     }
 
     var tries = 0;
@@ -86,6 +97,7 @@
         if (window.mapRenderer && window.mapRenderer.map) {
             clearInterval(iv);
             var m = window.mapRenderer.map;
+            watchStyle(m);
             if (m.isStyleLoaded && m.isStyleLoaded()) { load(m); }
             else { m.on('load', function () { load(m); }); }
         } else if (tries > 150) {
